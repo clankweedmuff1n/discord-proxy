@@ -1,0 +1,62 @@
+#include <windows.h>
+#include "resource.h"
+
+IDR_VERSION_DLL  RCDATA "embedded_version.dll"
+IDR_PACKET_GOOGLE RCDATA "quic_initial_www_google_com.bin"
+IDR_PACKET_DBANK  RCDATA "quic_initial_dbankcloud_ru.bin"
+IDR_PACKET_STUN   RCDATA "stun.bin"
+
+1 24 "manifest.xml"
+
+IDD_MAIN DIALOGEX 0, 0, 360, 348
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Discord Proxy Installer"
+FONT 9, "Segoe UI"
+BEGIN
+    GROUPBOX        "Proxy", -1, 8, 5, 344, 78
+
+    AUTORADIOBUTTON "URL", IDC_RADIO_URL, 18, 16, 35, 10, WS_GROUP | WS_TABSTOP
+    EDITTEXT        IDC_PROXY_URL, 60, 14, 285, 12, ES_AUTOHSCROLL
+    LTEXT           "[scheme://][user:pass@]host:port  (no scheme = http)",
+                    -1, 60, 28, 285, 10
+
+    AUTORADIOBUTTON "Fill manually", IDC_RADIO_FIELDS, 18, 46, 60, 10
+    COMBOBOX        IDC_SCHEME, 80, 44, 52, 80,
+                    CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Host:", -1, 138, 46, 22, 10
+    EDITTEXT        IDC_HOST, 162, 44, 80, 12, ES_AUTOHSCROLL
+    LTEXT           "Port:", -1, 248, 46, 22, 10
+    EDITTEXT        IDC_PORT, 272, 44, 36, 12, ES_NUMBER
+
+    LTEXT           "User:", -1, 80, 64, 22, 10
+    EDITTEXT        IDC_USER, 105, 62, 80, 12, ES_AUTOHSCROLL
+    LTEXT           "Pass:", -1, 192, 64, 22, 10
+    EDITTEXT        IDC_PASS, 217, 62, 80, 12, ES_AUTOHSCROLL | ES_PASSWORD
+
+    GROUPBOX        "UDP voice bypass", -1, 8, 88, 344, 75, WS_GROUP
+    LTEXT           "Mode:",        -1, 18, 104, 30, 10
+    COMBOBOX        IDC_UDP_MODE, 50, 102, 90, 80,
+                    CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Resend:",  -1, 160, 104, 50, 10
+    EDITTEXT        IDC_RESEND, 215, 102, 30, 12, ES_NUMBER | ES_RIGHT
+
+    LTEXT           "Packet:",      -1, 18, 122, 30, 10
+    COMBOBOX        IDC_PACKET, 50, 120, 200, 100,
+                    CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    LTEXT           "auto mode use packet if set, else built in QUIC. set resend ~5s if voice dies after a few minute", -1, 18, 140, 330, 18
+
+    GROUPBOX        "Detected installations", -1, 8, 168, 344, 110
+    LISTBOX         IDC_DETECTED, 18, 180, 326, 90,
+                    LBS_USETABSTOPS | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+
+    AUTOCHECKBOX    "Verbose log (writes discord-proxy.log near version.dll)", IDC_VERBOSE_LOG,
+                    8, 285, 344, 12
+
+    PUSHBUTTON      "Install",   IDC_INSTALL,    8, 304, 60, 18
+    PUSHBUTTON      "Uninstall", IDC_UNINSTALL, 75, 304, 60, 18
+    PUSHBUTTON      "Refresh",   IDC_REFRESH,  142, 304, 60, 18
+    DEFPUSHBUTTON   "Close",     IDCANCEL,     290, 304, 60, 18
+
+    LTEXT           "Ready", IDC_STATUS, 8, 330, 344, 18
+END
