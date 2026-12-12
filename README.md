@@ -21,6 +21,7 @@ To uninstall: run the installer again and press **Uninstall**
 
 - HTTP / HTTPS / SOCKS5 proxies (with `user:pass@` auth)
 - All three Discord: Stable, PTB, Canary
+- Works with the Discord 1.0.9273+ updater, which takes its proxy from Windows Internet Settings (spoofed for the Discord process only, the registry is not changed)
 - UDP voice bypass with fake QUIC initial payload instead of the original drover `0x00 0x01`
 - Bundled packet presets (QUIC google.com, QUIC dbankcloud, STUN)
 - Single file installer, zero runtime deps

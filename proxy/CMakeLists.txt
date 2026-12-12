@@ -13,6 +13,7 @@ add_library(version SHARED
         infrastructure/protocols/udp/udp_bypass.cpp
 
         platform/hooks/hooks.cpp
+        platform/hooks/internet_settings.cpp
         platform/version_proxy/version_proxy.cpp
         platform/version_proxy/version.def
         platform/entry/bootstrap.cpp

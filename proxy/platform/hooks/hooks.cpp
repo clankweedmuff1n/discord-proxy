@@ -9,6 +9,7 @@
 #include <string>
 
 #include "infrastructure/logging/log.h"
+#include "platform/hooks/internet_settings.h"
 #include "targets/discord/discord.h"
 
 namespace dp::platform::hooks
@@ -33,6 +34,8 @@ namespace dp::platform::hooks
                                                 LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION);
         using GetEnvVarWFn = DWORD (WINAPI*)(LPCWSTR, LPWSTR, DWORD);
         using GetCommandLineWFn = LPWSTR (WINAPI*)();
+        using RegQueryValueExWFn = LSTATUS (WINAPI*)(HKEY, LPCWSTR, LPDWORD, LPDWORD, LPBYTE, LPDWORD);
+        using RegGetValueWFn = LSTATUS (WINAPI*)(HKEY, LPCWSTR, LPCWSTR, DWORD, LPDWORD, PVOID, LPDWORD);
 
         SocketFn orig_socket = nullptr;
         WSASocketWFn orig_WSASocketW = nullptr;
@@ -45,6 +48,8 @@ namespace dp::platform::hooks
         CreateProcessWFn orig_CreateProcessW = nullptr;
         GetEnvVarWFn orig_GetEnvVarW = nullptr;
         GetCommandLineWFn orig_GetCommandLineW = nullptr;
+        RegQueryValueExWFn orig_RegQueryValueExW = nullptr;
+        RegGetValueWFn orig_RegGetValueW = nullptr;
 
         domain::TransportProtocol Classify(const int type, const int proto)
         {
@@ -200,6 +205,28 @@ namespace dp::platform::hooks
             return orig_GetCommandLineW();
         }
 
+        LSTATUS WINAPI Hook_RegQueryValueExW(HKEY key, LPCWSTR valueName, LPDWORD reserved, LPDWORD type,
+                                             LPBYTE data, LPDWORD size)
+        {
+            if (g_ctx && internet_settings::IsProxyValue(key, nullptr, valueName))
+            {
+                return internet_settings::QueryProxyValue(g_ctx->cfg->Proxy(), valueName, 0,
+                                                          type, data, size);
+            }
+            return orig_RegQueryValueExW(key, valueName, reserved, type, data, size);
+        }
+
+        LSTATUS WINAPI Hook_RegGetValueW(HKEY key, LPCWSTR subKey, LPCWSTR valueName, DWORD flags,
+                                         LPDWORD type, PVOID data, LPDWORD size)
+        {
+            if (g_ctx && internet_settings::IsProxyValue(key, subKey, valueName))
+            {
+                return internet_settings::QueryProxyValue(g_ctx->cfg->Proxy(), valueName,
+                                                          flags & RRF_RT_ANY, type, data, size);
+            }
+            return orig_RegGetValueW(key, subKey, valueName, flags, type, data, size);
+        }
+
         template <class Fn>
         bool InstallOne(application::ILogger& log, const wchar_t* mod, const char* fn, Fn det, Fn& orig)
         {
@@ -264,6 +291,15 @@ namespace dp::platform::hooks
         InstallOne(log, L"kernel32.dll", "CreateProcessW", Hook_CreateProcessW, orig_CreateProcessW);
         InstallOne(log, L"kernel32.dll", "GetEnvironmentVariableW", Hook_GetEnvVarW, orig_GetEnvVarW);
         InstallOne(log, L"kernel32.dll", "GetCommandLineW", Hook_GetCommandLineW, orig_GetCommandLineW);
+
+        // Discord 1.0.9273+ updater takes its proxy only from Internet Settings in the registry.
+        // Hook kernelbase, not advapi32: advapi32 only forwards there, and callers that import
+        // the api-ms-win-core-registry set would skip an advapi32 hook.
+        if (g_ctx->cfg->Proxy().IsSet())
+        {
+            InstallOne(log, L"kernelbase.dll", "RegQueryValueExW", Hook_RegQueryValueExW, orig_RegQueryValueExW);
+            InstallOne(log, L"kernelbase.dll", "RegGetValueW", Hook_RegGetValueW, orig_RegGetValueW);
+        }
         return true;
     }
 
